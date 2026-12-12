@@ -18,6 +18,21 @@ Check(sample.Resolve("Not in dictionary", null).Length == 0, "Unknown text");
 Check(ReadingIndex.PlainText("<color=#68c0f0>御剣</color>検事") == "御剣検事", "Color-tag offsets");
 Check(ReadingIndex.PlainText("＜証拠＞ <literal>") == "＜証拠＞ <literal>", "Literal angle brackets");
 Check(ReadingIndex.PlainText("<b><size=32>証拠品</size></b> <i>一覧</i>") == "証拠品 一覧", "UI rich-text offsets");
+void CheckLayout(string raw, string plain, params int[] expected)
+{
+    Check(ReadingIndex.PlainText(raw, out var slots) == plain, "Unexpected visible text");
+    Check(expected.Length == plain.Length, "Expected one slot per visible character");
+    for (int i = 0; i < plain.Length; i++)
+    {
+        int slot = slots == null ? i : slots[i];
+        Check(slot == expected[i] && raw[slot] == plain[i], "Wrong Unity slot at " + i);
+    }
+}
+CheckLayout("御剣検事", "御剣検事", 0, 1, 2, 3);
+CheckLayout("<color=#68c0f0>御剣</color>検事", "御剣検事", 15, 16, 25, 26);
+CheckLayout("御<b>剣</b>\n<i>検事</i>", "御剣\n検事", 0, 4, 9, 13, 14);
+CheckLayout("<b><size=32>証拠</size></b>", "証拠", 12, 13);
+CheckLayout("＜証＞<a>", "＜証＞<a>", 0, 1, 2, 3, 4, 5);
 
 string file = Path.GetFullPath(args[0]);
 using var reader = new StreamReader(file, Encoding.UTF8);
@@ -31,6 +46,18 @@ void Covered(string text)
             Check(result.Any(s => i >= s.Start && i < s.Start + s.Length), "Unannotated UI kanji: " + text + " at " + i);
 }
 // Regression: the exact opening date/location in the user's screenshot.
+foreach (string full in new[] { "８月３日　午前９時４７分", "地方裁判所　被告人第２控え室" })
+{
+    var all = corpus.Resolve(full, full);
+    Check(all.Length == (full[0] == '８' ? 5 : 8), "Lost opening readings");
+    for (int visibleLength = 0; visibleLength <= full.Length; visibleLength++)
+    {
+        string visible = full.Substring(0, visibleLength);
+        CheckLayout("<color=#00f000>" + visible + "</color>", visible, Enumerable.Range(15, visibleLength).ToArray());
+        Check(corpus.Resolve(visible, full).Select(s => s.Reading).SequenceEqual(
+            all.Where(s => s.Start + s.Length <= visibleLength).Select(s => s.Reading)), "Typewriter visibility");
+    }
+}
 Covered("８月３日　午前９時４７分");
 Covered("地方裁判所　被告人第２控え室");
 Covered("８月３日　午前９時４７分\n地方裁判所　被告人第２控え室");

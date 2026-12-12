@@ -22,7 +22,9 @@ namespace PwaatFurigana
         private sealed class Line
         {
             public Text Source;
-            public string FullText, LastText;
+            public string FullText, LastText, Plain;
+            public bool RichText;
+            public int[] SourceIndices;
             public Font LastFont;
             public readonly List<Text> Labels = new List<Text>();
             public readonly TextGenerator Generator = new TextGenerator();
@@ -166,21 +168,37 @@ namespace PwaatFurigana
         private void Render(Line line, bool dialogue)
         {
             Text source = line.Source;
-            string plain = source.supportRichText ? ReadingIndex.PlainText(source.text) : source.text;
-            if (!ReadingIndex.ContainsKanji(plain))
+            if (line.LastText != source.text || line.LastFont != source.font || line.RichText != source.supportRichText)
             {
-                foreach (Text label in line.Labels) label.gameObject.SetActive(false);
-                line.LastText = null;
-                return;
-            }
-            if (line.LastText != source.text || line.LastFont != source.font)
-            {
-                line.Spans = dialogue ? readings.Resolve(plain, line.FullText) : readings.ResolveText(plain);
+                line.RichText = source.supportRichText;
+                line.SourceIndices = null;
+                line.Plain = line.RichText ? ReadingIndex.PlainText(source.text, out line.SourceIndices) : source.text;
+                line.Spans = !ReadingIndex.ContainsKanji(line.Plain) ? null :
+                    dialogue ? readings.Resolve(line.Plain, line.FullText) : readings.ResolveText(line.Plain);
                 line.LastText = source.text;
                 line.LastFont = source.font;
             }
+            if (line.Spans == null || line.Spans.Length == 0)
+            {
+                foreach (Text label in line.Labels) label.gameObject.SetActive(false);
+                return;
+            }
+            int[] slots = line.SourceIndices;
             TextGenerationSettings settings = source.GetGenerationSettings(source.rectTransform.rect.size);
-            if (!line.Generator.Populate(source.text, settings))
+            bool populated = line.Generator.Populate(source.text, settings);
+            if (slots != null)
+            {
+                // Keep rich geometry and color whenever available. If a generator
+                // omits tag slots, measure the plain text without altering the UI.
+                if (!populated || (line.Generator.characters.Count == line.Plain.Length + 1 &&
+                    line.Generator.verts.Count == (line.Plain.Length + 1) * 4))
+                {
+                    slots = null;
+                    settings.richText = false;
+                    populated = line.Generator.Populate(line.Plain, settings);
+                }
+            }
+            if (!populated)
             {
                 foreach (Text label in line.Labels) label.gameObject.SetActive(false);
                 return;
@@ -206,13 +224,20 @@ namespace PwaatFurigana
             {
                 int end = span.Start + span.Length;
                 // Wait for the whole word to appear; do not reveal upcoming text.
-                if (end > plain.Length || end > characters.Count || end * 4 > vertices.Count - 4) continue;
-                float left = characters[span.Start].cursorPos.x * unit;
-                float right = (characters[end - 1].cursorPos.x + characters[end - 1].charWidth) * unit;
-                left += line.Mesh[span.Start * 6].position.x - vertices[span.Start * 4].position.x * unit;
-                right += line.Mesh[(end - 1) * 6].position.x - vertices[(end - 1) * 4].position.x * unit;
+                if (end > line.Plain.Length) continue;
+                int first = slots == null ? span.Start : slots[span.Start];
+                int last = slots == null ? end - 1 : slots[end - 1];
+                if (last >= characters.Count || (last + 1) * 6 > line.Mesh.Count) continue;
+                float left = characters[first].cursorPos.x * unit;
+                float right = (characters[last].cursorPos.x + characters[last].charWidth) * unit;
+                left += line.Mesh[first * 6].position.x - vertices[first * 4].position.x * unit;
+                right += line.Mesh[last * 6].position.x - vertices[last * 4].position.x * unit;
                 float top = float.MinValue;
-                for (int i = span.Start * 6; i < end * 6; i++) top = Mathf.Max(top, line.Mesh[i].position.y);
+                for (int i = span.Start; i < end; i++)
+                {
+                    int offset = (slots == null ? i : slots[i]) * 6;
+                    for (int j = 0; j < 6; j++) top = Mathf.Max(top, line.Mesh[offset + j].position.y);
+                }
                 if (right <= left) continue;
                 Text label;
                 if (used < line.Labels.Count) label = line.Labels[used];
@@ -239,7 +264,7 @@ namespace PwaatFurigana
                 float fontSize = source.resizeTextForBestFit ? line.Generator.fontSizeUsedForBestFit : source.fontSize;
                 label.fontSize = Mathf.Max(8, Mathf.RoundToInt(fontSize * 0.30f));
                 label.text = span.Reading;
-                label.color = line.Mesh[span.Start * 6].color;
+                label.color = line.Mesh[first * 6].color;
                 label.rectTransform.anchorMin = label.rectTransform.anchorMax = source.rectTransform.pivot;
                 label.rectTransform.pivot = new Vector2(0.5f, 0f);
                 float available = right - left + fontSize * 0.10f;

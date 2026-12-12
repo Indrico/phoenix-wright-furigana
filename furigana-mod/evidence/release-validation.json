@@ -1,26 +1,18 @@
 {
   "result": "pass",
-  "archive_sha256": "bbf8fded4853b131dd1b1104ddae5aaa4ed6ed8f21b864bac8d1d9d6bfa81e7c",
+  "archive_sha256": "215cca78eca03a7f82a3e53f8cb8d0d544ad02111eddd950051f43092073e652",
   "cases": [
     "package excludes original assemblies and raw dialogue",
     "fresh install reconstructs exact verified assembly, expanded UI readings and fallback lexicon",
     "repeat install is idempotent and preserves the original backup",
     "uninstall restores exact original and retains backup",
     "repeat uninstall succeeds",
-    "upgrade from the actual previous alpha replaces the runtime/data and retains original backup",
+    "upgrade from the previous alpha verifies runtime and data and retains original backup",
     "unsupported/modified assemblies rejected for install and uninstall",
     "modified scenario asset rejected before changing the game",
     "corrupt release payload rejected before changing the game",
     "unexpected existing backup is preserved and rejected",
     "reinstall after uninstall succeeds"
   ],
-  "environment": "PowerShell 7.6.9 on Linux; actual Windows PowerShell 5.1 and in-game interaction remain untested",
-  "csharp_helper_compatibility": {
-    "result": "pass",
-    "compiler_language_version": "C# 5",
-    "reference_framework": ".NET Framework 4.7.2",
-    "cecil_build": "Mono.Cecil 0.11.6 net40",
-    "native_windows_execution": "not run"
-  },
-  "deterministic_rebuild": "pass; archive SHA-256 identical on repeat build"
+  "environment": "PowerShell 5.1.26100.10248 on Windows"
 }

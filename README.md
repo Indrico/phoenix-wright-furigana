@@ -4,16 +4,14 @@ An unofficial offline furigana toggle for the Windows Unity/Mono version of
 Phoenix Wright: Ace Attorney Trilogy. It adds readings above kanji in dialogue,
 choices, menus, profiles, and evidence text across all three games.
 
-**v0.2.0-alpha.1 fixes invisible furigana:** the previous runtime put its labels
-on Unity's Default layer, which the game's text cameras exclude. Labels now
-inherit each source text's layer. This version also discovers all active UI
-texts and includes the menu/evidence text tables and an offline word fallback.
+**v0.2.1-alpha.1 restores furigana on colored text**, including the opening
+date and courthouse location. Unity reserves zero-width positions for color
+tags. The overlay now uses each visible character's actual position and color.
 
-**Preview release:** the reading lookup and installer are tested, but the
-Windows game has not been launched in the development environment. In-game
-layout, mouse interaction, F8 input, and saved preferences still need a Windows
-play test. Automatically generated readings may misinterpret unusual names,
-wordplay, and ambiguous kanji.
+The Windows game engine rendered all 13 opening readings in an isolated
+UI test. Normal gameplay and physical F8 input still need a play test.
+Automatically generated readings may misinterpret unusual names, wordplay,
+and ambiguous kanji.
 
 ## Download and install
 
@@ -33,7 +31,7 @@ complete word is visible in dialogue. Complete UI text uses full-text readings
 with a word/character fallback for strings assembled by the game. Text baked
 into images, logos, and backgrounds is outside the mod's scope.
 
-To upgrade from v0.1.0-alpha.1, close the game, replace the `furigana-mod` files
+To upgrade from either previous alpha, close the game, replace the `furigana-mod` files
 with the new ZIP, keep `furigana-mod/backups`, and run **Install.cmd** again.
 
 The ZIP contains an assembly patcher, the mod's own DLL, and reading annotations keyed
@@ -77,7 +75,7 @@ See [developer instructions](furigana-mod/README.md) for source builds. Place th
 Build a release from an already generated and verified local installation:
 
 ```sh
-python3 release/build_release.py --game-dir /path/to/game --version v0.2.0-alpha.1
+python3 release/build_release.py --game-dir /path/to/game --version v0.2.1-alpha.1
 ```
 
 The packaging script verifies the source hashes. Test
@@ -86,13 +84,10 @@ before publishing. `dist/` and local game backups are excluded from Git.
 
 ```sh
 python3 release/test_release.py --game-dir /path/to/game \
-  --archive dist/phoenix-wright-furigana-v0.2.0-alpha.1-windows.zip --pwsh pwsh
+  --archive dist/phoenix-wright-furigana-v0.2.1-alpha.1-windows.zip --pwsh pwsh
 ```
 
-The installer is written for Windows PowerShell 5.1 and also supports PowerShell
-7. Installer integration checks run with PowerShell 7 on Linux; Windows
-PowerShell 5.1 has not yet been exercised. Both C# installer helpers use syntax
-and framework APIs available to Windows PowerShell 5.1.
+The installer supports Windows PowerShell 5.1 and PowerShell 7.
 
 The reverse engineering followed the supplied [REA guide](https://github.com/morluto/rea).
 Readings use fugashi/UniDic and curated corrections in

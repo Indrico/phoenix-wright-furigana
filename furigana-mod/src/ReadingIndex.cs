@@ -136,6 +136,17 @@ namespace PwaatFurigana
 
         public static string PlainText(string text)
         {
+            int[] unused;
+            return PlainText(text, out unused);
+        }
+
+        // Unity 2017 keeps zero-width character slots for rich-text tags.
+        // Map each visible UTF-16 position back to its original layout slot.
+        // A null map means the offsets are identical.
+        public static string PlainText(string text, out int[] sourceIndices)
+        {
+            sourceIndices = null;
+            if (text.IndexOf('<') < 0) return text;
             StringBuilder result = new StringBuilder();
             for (int i = 0; i < text.Length; i++)
             {
@@ -151,6 +162,12 @@ namespace PwaatFurigana
                         { i = end; continue; }
                     }
                 }
+                if (i != result.Length && sourceIndices == null)
+                {
+                    sourceIndices = new int[text.Length];
+                    for (int j = 0; j < result.Length; j++) sourceIndices[j] = j;
+                }
+                if (sourceIndices != null) sourceIndices[result.Length] = i;
                 result.Append(text[i]);
             }
             return result.ToString();

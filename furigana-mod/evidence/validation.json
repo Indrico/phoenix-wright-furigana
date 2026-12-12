@@ -1,4 +1,21 @@
 {
+  "colored_text_regression": {
+    "version": "v0.2.1-alpha.1",
+    "environment": "Windows, Steam, Unity 2017.4.8f1 in batch mode",
+    "method": "Temporary test build using the game font and a separate UI canvas, with the same rendering code as the installed DLL",
+    "zero_width_slots_for_opening_color_tag": 15,
+    "labels_before": [0, 0],
+    "labels_after": [5, 8],
+    "other_checks": [
+      "Plain and colored versions of the same date use identical label positions",
+      "Mixed blue and white text retains its per-word colors",
+      "Incremental revealed location text only shows complete readings",
+      "Composite menu text renders seven labels",
+      "Toggle method hides labels and restores the original preference"
+    ],
+    "reading_tests": "Release DLL passed all 81010 lines and 151351 spans",
+    "unverified": ["Normal gameplay", "Physical F8 input", "Options mouse interaction"]
+  },
   "checked_at_utc": "2026-10-30T16:28:07.195621+00:00",
   "installed_file_hashes_match": true,
   "reading_tests": {

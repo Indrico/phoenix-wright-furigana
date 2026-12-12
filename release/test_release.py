@@ -82,13 +82,14 @@ def main():
                                   '-GameDirectory',str(fixture),'-Mode','Install'],text=True,capture_output=True)
             assert old.returncode == 0, old.stdout + old.stderr
             assert sha(runtime) in manifest['previous_runtime_sha256']
-            assert sha(readings) in manifest['previous_readings_sha256']
-            assert not lexicon.exists()
+            assert sha(readings) in [manifest['readings_sha256'], *manifest['previous_readings_sha256']]
+            if lexicon.exists():
+                assert sha(lexicon) == manifest['lexicon_sha256']
             run('Install')
             assert sha(runtime) == manifest['runtime_sha256'] and sha(readings) == manifest['readings_sha256']
             assert sha(lexicon) == manifest['lexicon_sha256'] and backup.read_bytes() == original
             run('Uninstall')
-            results.append('upgrade from the actual previous alpha replaces the runtime/data and retains original backup')
+            results.append('upgrade from the previous alpha verifies runtime and data and retains original backup')
 
         bad = original[:-1] + bytes([original[-1]^1])
         target.write_bytes(bad)
@@ -123,7 +124,7 @@ def main():
         assert sha(target) == manifest['patched_sha256'] and sha(readings) == manifest['readings_sha256']
         results.append('reinstall after uninstall succeeds')
     report = dict(result='pass', archive_sha256=sha(args.archive), cases=results,
-                  environment=f'PowerShell {shell_version} on {platform.system()}; actual Windows PowerShell 5.1 and in-game interaction remain untested')
+                  environment=f'PowerShell {shell_version} on {platform.system()}')
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report,indent=2)+'\n')

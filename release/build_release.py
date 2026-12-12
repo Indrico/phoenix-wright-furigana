@@ -25,8 +25,8 @@ def main():
         parser.error('Invalid version')
     game = args.game_dir.resolve()
     evidence = game/'furigana-mod/evidence'
-    patch = json.loads((evidence/'patch.json').read_text())
-    readings = json.loads((evidence/'readings-build.json').read_text())
+    patch = json.loads((evidence/'patch.json').read_text(encoding='utf-8'))
+    readings = json.loads((evidence/'readings-build.json').read_text(encoding='utf-8'))
     original = game/'furigana-mod/backups/Assembly-CSharp.dll'
     updated = game/'PWAAT_Data/Managed/Assembly-CSharp.dll'
     runtime = game/'PWAAT_Data/Managed/PwaatFurigana.dll'
@@ -50,7 +50,8 @@ def main():
     (payload/'readings-hashes.tsv.gz').write_bytes(gzip.compress(''.join(sorted(hashes)).encode(), mtime=0))
     manifest = dict(version=args.version, original_sha256=patch['original_sha256'], patched_sha256=patch['patched_sha256'],
                     runtime_sha256=patch['runtime_sha256'], readings_sha256=readings['readings_sha256'], lexicon_sha256=readings['lexicon_sha256'], sources=readings['sources'],
-                    previous_runtime_sha256=['d77f282bec348beafb9d8a9a5286817a93c4d05979d4ccb919d042eb637e7080'],
+                    previous_runtime_sha256=['ac2914218ca0d641ef035889496814465a302a5f403ba113b95b6f030b459756',
+                                             'd77f282bec348beafb9d8a9a5286817a93c4d05979d4ccb919d042eb637e7080'],
                     previous_readings_sha256=['9717d9e307acaa4049c3ea1ee426210647b90ecd43195d788a019b6c50271f59'],
                     payloads=[dict(path='payload/'+p.name,sha256=digest(p)) for p in sorted(payload.iterdir())])
     for name in ['Patch.ps1','GamePatch.cs','CecilPatch.cs','Install.cmd','Uninstall.cmd']:
